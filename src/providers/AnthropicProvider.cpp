@@ -1,5 +1,6 @@
 #include <providers/AnthropicProvider.hpp>
 
+#include <providers/EndpointUtils.hpp>
 #include <providers/StreamParser.hpp>
 
 #include <QJsonArray>
@@ -13,21 +14,6 @@
 #include <QUuid>
 
 #include <utility>
-
-static QUrl endpointFor(QUrl baseUrl) {
-    if (baseUrl.isEmpty()) {
-        baseUrl = QUrl(QStringLiteral("https://api.anthropic.com/"));
-    }
-    QString path = baseUrl.path();
-    if (!path.endsWith(QLatin1Char('/'))) path.append(QLatin1Char('/'));
-    if (!path.endsWith(QStringLiteral("v1/messages/"))) {
-        path.append(QStringLiteral("v1/messages"));
-    } else {
-        path.chop(1);
-    }
-    baseUrl.setPath(path);
-    return baseUrl;
-}
 
 static QJsonObject requestBody(const ChatRequest& request) {
     QJsonArray messages;
@@ -122,19 +108,17 @@ AnthropicProvider::AnthropicProvider(QString apiKey, QString apiVersion, QUrl ba
     : Provider(parent),
       apiKey_(std::move(apiKey)),
       apiVersion_(std::move(apiVersion)),
-      baseUrl_(endpointFor(std::move(baseUrl))),
+      baseUrl_(stutter::anthropicMessagesUrl(std::move(baseUrl))),
       network_(this) {}
 
 AnthropicProvider::~AnthropicProvider() = default;
 
 QString AnthropicProvider::send(const ChatRequest& request) {
     const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (apiKey_.isEmpty() || request.model.isEmpty()) {
+    if (request.model.isEmpty()) {
         ProviderError error;
         error.code = QStringLiteral("invalid_request");
-        error.message = apiKey_.isEmpty()
-            ? QStringLiteral("Anthropic API key is empty")
-            : QStringLiteral("Model is empty");
+        error.message = QStringLiteral("Model is empty");
         QTimer::singleShot(0, this, [this, id, error] { emit failed(id, error); });
         return id;
     }
@@ -143,7 +127,9 @@ QString AnthropicProvider::send(const ChatRequest& request) {
     networkRequest.setTransferTimeout(120000);
     networkRequest.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     networkRequest.setRawHeader("Accept", "text/event-stream");
-    networkRequest.setRawHeader("x-api-key", apiKey_.toUtf8());
+    if (!apiKey_.isEmpty()) {
+        networkRequest.setRawHeader("x-api-key", apiKey_.toUtf8());
+    }
     networkRequest.setRawHeader("anthropic-version", apiVersion_.toUtf8());
     QNetworkReply* reply = network_.post(
         networkRequest,

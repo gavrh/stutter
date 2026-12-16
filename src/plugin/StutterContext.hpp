@@ -1,6 +1,6 @@
 #pragma once
 
-#include <config/ModelCatalog.hpp>
+#include <config/ModelRegistry.hpp>
 #include <cutter/CutterGateway.hpp>
 #include <providers/CodexProvider.hpp>
 #include <storage/AnalysisNoteRepository.hpp>
@@ -35,7 +35,7 @@ public:
 private:
     void refreshConversation(MainWindow* mainWindow);
 
-    ModelCatalog modelCatalog_;
+    ModelRegistry modelRegistry_;
     CodexProvider codexProvider_;
     CutterGateway cutterGateway_;
     stutter::Database database_;

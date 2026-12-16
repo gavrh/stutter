@@ -16,7 +16,7 @@
 
 class ChatWidget;
 class CodexProvider;
-class ModelCatalog;
+class ModelRegistry;
 class Provider;
 class SettingsDialog;
 
@@ -35,7 +35,7 @@ public:
     explicit ChatController(
         ChatWidget& widget,
         SettingsDialog& settings,
-        const ModelCatalog& modelCatalog,
+        const ModelRegistry& modelRegistry,
         CodexProvider& codexProvider,
         stutter::BinaryRepository& binaries,
         stutter::ConversationRepository& conversations,
@@ -72,7 +72,7 @@ private:
 
     ChatWidget& widget_;
     SettingsDialog& settings_;
-    const ModelCatalog& modelCatalog_;
+    const ModelRegistry& modelRegistry_;
     CodexProvider& codexProvider_;
     ConversationService conversations_;
     ContextBuilder contextBuilder_;

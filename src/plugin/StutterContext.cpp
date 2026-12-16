@@ -25,7 +25,7 @@ ChatWidget* StutterContext::createChatWidget(MainWindow* mainWindow) {
     }
 
     settingsDialog_ = new SettingsDialog(
-        modelCatalog_,
+        modelRegistry_,
         codexProvider_,
         &settingsRepository_,
         mainWindow
@@ -50,7 +50,7 @@ ChatWidget* StutterContext::createChatWidget(MainWindow* mainWindow) {
     chatController_ = new ChatController(
         *chatWidget_,
         *settingsDialog_,
-        modelCatalog_,
+        modelRegistry_,
         codexProvider_,
         binaryRepository_,
         conversationRepository_,

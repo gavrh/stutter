@@ -9,16 +9,22 @@ std::unique_ptr<Provider> ProviderFactory::create(
     const stutter::ProviderConfig& config,
     const QString& apiKey
 ) {
-    if (config.providerId == QStringLiteral("openai")) {
-        return std::make_unique<OpenAIProvider>(apiKey, config.endpoint);
+    QString apiStyle = config.options.value(QStringLiteral("api_style")).toString();
+    if (apiStyle.isEmpty()) {
+        if (config.providerId == QStringLiteral("anthropic")) {
+            apiStyle = QStringLiteral("anthropic");
+        } else if (config.providerId == QStringLiteral("codex")) {
+            apiStyle = QStringLiteral("codex");
+        } else {
+            apiStyle = QStringLiteral("openai");
+        }
     }
-    if (config.providerId == QStringLiteral("deepseek")) {
-        return std::make_unique<OpenAIProvider>(apiKey, config.endpoint);
+
+    if (apiStyle == QStringLiteral("openai")) {
+        const bool includeStreamUsage = config.providerId != QStringLiteral("openrouter");
+        return std::make_unique<OpenAIProvider>(apiKey, config.endpoint, includeStreamUsage);
     }
-    if (config.providerId == QStringLiteral("openrouter")) {
-        return std::make_unique<OpenAIProvider>(apiKey, config.endpoint, false);
-    }
-    if (config.providerId == QStringLiteral("anthropic")) {
+    if (apiStyle == QStringLiteral("anthropic")) {
         return std::make_unique<AnthropicProvider>(
             apiKey,
             config.options.value(

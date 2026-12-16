@@ -1,6 +1,7 @@
 #include <chat/ChatController.hpp>
 
-#include <config/ModelCatalog.hpp>
+#include <config/ModelRegistry.hpp>
+#include <config/ProviderPresets.hpp>
 #include <providers/CodexProvider.hpp>
 #include <providers/ProviderFactory.hpp>
 #include <storage/BinaryRepository.hpp>
@@ -67,7 +68,7 @@ static QString formatTokenCount(qint64 count) {
 ChatController::ChatController(
     ChatWidget& widget,
     SettingsDialog& settings,
-    const ModelCatalog& modelCatalog,
+    const ModelRegistry& modelRegistry,
     CodexProvider& codexProvider,
     stutter::BinaryRepository& binaries,
     stutter::ConversationRepository& conversations,
@@ -80,7 +81,7 @@ ChatController::ChatController(
 ) : QObject(parent),
     widget_(widget),
     settings_(settings),
-    modelCatalog_(modelCatalog),
+    modelRegistry_(modelRegistry),
     codexProvider_(codexProvider),
     conversations_(this),
     tools_(&tools),
@@ -223,10 +224,6 @@ bool ChatController::selectProvider() {
         }
         provider_ = &codexProvider_;
     } else {
-        if (settings_.apiKey().isEmpty()) {
-            widget_.addErrorMessage(tr("Add an API key in Settings before sending a message"));
-            return false;
-        }
         try {
             ownedProvider_ = ProviderFactory::create(config, settings_.apiKey());
         } catch (const std::exception& exception) {
@@ -244,9 +241,10 @@ stutter::ProviderConfig ChatController::providerConfig() const {
     config.providerId = settings_.providerId();
     config.modelId = settings_.model();
     config.endpoint = settings_.endpoint().isEmpty()
-        ? modelCatalog_.defaultEndpoint(config.providerId)
+        ? stutter::defaultEndpointForProvider(config.providerId)
         : QUrl(settings_.endpoint());
     config.effort = settings_.effort();
+    config.options.insert(QStringLiteral("api_style"), settings_.apiStyle());
     const stutter::Model model = selectedModel();
     if (model.maxOutputTokens > 0) {
         config.maxOutputTokens = static_cast<int>(
@@ -272,10 +270,11 @@ QString ChatController::assistantTitle(const QString& modelName, const QString& 
 }
 
 stutter::Model ChatController::selectedModel() const {
-    for (const stutter::Model& model : modelCatalog_.modelsForProvider(settings_.providerId())) {
-        if (model.id == settings_.model()) return model;
-    }
-    return {};
+    const QString providerId = settings_.providerId();
+    const QUrl endpoint = settings_.endpoint().isEmpty()
+        ? stutter::defaultEndpointForProvider(providerId)
+        : QUrl(settings_.endpoint());
+    return modelRegistry_.model(providerId, endpoint, settings_.model());
 }
 
 void ChatController::connectProvider(Provider& provider) {

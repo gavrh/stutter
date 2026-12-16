@@ -3,7 +3,6 @@
     <file alias="prompts/system.md">prompts/system.md</file>
     <file alias="prompts/reverse_engineer.md">prompts/reverse_engineer.md</file>
     <file alias="prompts/summarize_history.md">prompts/summarize_history.md</file>
-    <file alias="data/models.json">data/models.json</file>
     <file alias="migrations/001_initial.sql">migrations/001_initial.sql</file>
     <file alias="migrations/002_message_model.sql">migrations/002_message_model.sql</file>
     <file alias="migrations/003_conversation_usage.sql">migrations/003_conversation_usage.sql</file>
