@@ -1,5 +1,6 @@
 #include <providers/OpenAIProvider.hpp>
 
+#include <providers/EndpointUtils.hpp>
 #include <providers/StreamParser.hpp>
 
 #include <QJsonArray>
@@ -23,22 +24,6 @@ static QString roleName(MessageRole role) {
     return QStringLiteral("user");
 }
 
-static QUrl endpointFor(QUrl baseUrl) {
-    if (baseUrl.isEmpty()) {
-        baseUrl = QUrl(QStringLiteral("https://api.openai.com/"));
-    }
-    QString path = baseUrl.path();
-    if (!path.endsWith(QLatin1Char('/'))) {
-        path.append(QLatin1Char('/'));
-    }
-    if (!path.endsWith(QStringLiteral("v1/chat/completions/"))) {
-        path.append(QStringLiteral("v1/chat/completions"));
-    } else {
-        path.chop(1);
-    }
-    baseUrl.setPath(path);
-    return baseUrl;
-}
 
 static QJsonObject requestBody(const ChatRequest& request, bool includeStreamUsage) {
     QJsonArray messages;
@@ -135,7 +120,7 @@ OpenAIProvider::OpenAIProvider(
     QObject* parent
 ) : Provider(parent),
     apiKey_(std::move(apiKey)),
-    baseUrl_(endpointFor(std::move(baseUrl))),
+    baseUrl_(stutter::openAIChatCompletionsUrl(std::move(baseUrl))),
     includeStreamUsage_(includeStreamUsage),
     network_(this) {}
 
@@ -143,12 +128,10 @@ OpenAIProvider::~OpenAIProvider() = default;
 
 QString OpenAIProvider::send(const ChatRequest& request) {
     const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (apiKey_.isEmpty() || request.model.isEmpty()) {
+    if (request.model.isEmpty()) {
         ProviderError error;
         error.code = QStringLiteral("invalid_request");
-        error.message = apiKey_.isEmpty()
-            ? QStringLiteral("OpenAI API key is empty")
-            : QStringLiteral("Model is empty");
+        error.message = QStringLiteral("Model is empty");
         QTimer::singleShot(0, this, [this, id, error] { emit failed(id, error); });
         return id;
     }
@@ -157,7 +140,12 @@ QString OpenAIProvider::send(const ChatRequest& request) {
     networkRequest.setTransferTimeout(120000);
     networkRequest.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     networkRequest.setRawHeader("Accept", "text/event-stream");
-    networkRequest.setRawHeader("Authorization", QByteArray("Bearer ") + apiKey_.toUtf8());
+    if (!apiKey_.isEmpty()) {
+        networkRequest.setRawHeader(
+            "Authorization",
+            QByteArray("Bearer ") + apiKey_.toUtf8()
+        );
+    }
     QNetworkReply* reply = network_.post(
         networkRequest,
         QJsonDocument(requestBody(request, includeStreamUsage_)).toJson(QJsonDocument::Compact)

@@ -8,6 +8,20 @@
 namespace stutter {
 
 constexpr qint64 maxRequestedOutputTokens = 16384;
+constexpr qint64 defaultContextWindow = 128000;
+constexpr qint64 defaultMaxOutputTokens = 4096;
+
+inline QStringList defaultSupportedEfforts() {
+    return {
+        QStringLiteral("none"),
+        QStringLiteral("low"),
+        QStringLiteral("medium"),
+        QStringLiteral("high"),
+        QStringLiteral("xhigh"),
+        QStringLiteral("max"),
+        QStringLiteral("ultra")
+    };
+}
 
 enum class ModelCapability : quint32 {
     None = 0,
@@ -28,6 +42,8 @@ struct Model {
     ModelCapabilities capabilities;
     QStringList supportedEfforts;
     QString defaultEffort;
+    double inputPricePerMillion = -1.0;
+    double outputPricePerMillion = -1.0;
 
     bool supports(ModelCapability capability) const {
         return capabilities.testFlag(capability);
