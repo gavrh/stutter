@@ -349,9 +349,6 @@ void SettingsDialog::updateEfforts() {
         effortBox_->addItem(tr("Default"), QString());
         effortBox_->setEnabled(false);
         effortBox_->setCurrentIndex(0);
-        if (draftIterator != drafts_.end()) {
-            draftIterator->effort.clear();
-        }
         updating_ = wasUpdating;
         return;
     }
@@ -423,7 +420,9 @@ void SettingsDialog::stashCurrentDraft() {
     iterator->endpoint = endpoint();
     iterator->apiKey = apiKey();
     iterator->model = model();
-    iterator->effort = effort();
+    if (effortBox_->isEnabled()) {
+        iterator->effort = effort();
+    }
 }
 
 void SettingsDialog::addCustomProvider() {
